@@ -120,4 +120,16 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   #ready{gap:6px;padding:8px}
   #goal{flex-direction:row;gap:24px;font-size:26px}
   #ready .big{padding:10px}
+  /* results screen: score and buttons on the left, leaderboard on the right */
+  #result{display:grid;grid-template-columns:minmax(0,340px);justify-content:center;align-content:safe center;justify-items:center;gap:4px 24px;padding:8px}
+  #resultBoard{grid-column:2;grid-row:1/span 7;align-self:center;max-height:calc(100dvh - 16px);overflow:auto}
+  #resultBoard:empty{display:none}
+  #resultBoard .board{width:min(300px,42vw);font-size:14px}
+  #resultFace{font-size:36px}
+  #result h2{font-size:22px}
+  #resultText{font-size:15px}
+  #rank{font-size:17px}
+  #result .big{padding:8px;font-size:20px}
+  #result .link{padding:4px}
+  #name{padding:4px 10px}
 }
