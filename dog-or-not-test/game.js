@@ -36,7 +36,9 @@ const SPRINT_SECONDS = 1;     // Sprint: speed picked for a new player
 const BOARD_SIZE = 10;        // names kept on each leaderboard
 const MIRROR_CHANCE = 0.5;    // how often each picture is shown flipped left-to-right
 const MAX_SAME_SIDE = 4;      // the dog is never in the same spot more than this many times in a row
-const LOAD_AHEAD = 5;         // pairs loaded in advance
+const LOAD_AHEAD = 5;         // pairs that must come first (the rest load behind them)
+const LOAD_AT_ONCE = 6;       // pictures downloading at the same time in the background
+const RIGHT_PAUSE = 0;        // milliseconds to wait after a right pick before the next pair
 const GIVE_UP_LOADING = 25;   // seconds before a stuck pair is skipped
 const CHEERS = ['Good boy!', 'Nailed it!', 'Woof yes!', 'Sharp eyes!', 'Top dog!'];
 const OOPS = ['Fooled you!', 'Ruh-roh!', 'Not quite, bro!', 'So close!'];
@@ -148,7 +150,29 @@ function load(photo) {
   return img;
 }
 const loadPair = p => Promise.all([load(p.animal).ready, load(p.thing).ready]).then(r => r[0] && r[1]);
-const loadAhead = () => run.deck.slice(run.at, run.at + LOAD_AHEAD).forEach(loadPair);
+// unpack the next two pairs again just before they are needed, so they appear instantly
+const loadAhead = () => run.deck.slice(run.at, run.at + LOAD_AHEAD).forEach((p, i) => loadPair(p).then(ok => {
+  if (ok && i < 3) [p.animal, p.thing].forEach(photo => { const img = load(photo); if (img.decode) img.decode().catch(() => {}); });
+}));
+
+// downloads every picture in the background, the coming round's pictures first
+let waiting = [], loading = 0;
+function preload(deck) {
+  const rest = PAIRS.filter(p => !deck.includes(p));
+  waiting = [...deck, ...rest].flatMap(p => [p.animal, p.thing]).filter(photo => !cache.has(photo.src));
+  pump();
+}
+function pump() {
+  while (loading < LOAD_AT_ONCE && waiting.length) {
+    const photo = waiting.shift();
+    if (cache.has(photo.src)) continue;
+    loading++;
+    // count the download as finished when it arrives: unpacking can stall while the page is in the background
+    const img = load(photo), next = () => { loading--; pump(); };
+    img.addEventListener('load', next, { once: true });
+    img.addEventListener('error', next, { once: true });
+  }
+}
 
 /* ---------- dealing a round: no photo appears twice ---------- */
 const photoKey = photo => photo.src.split('?')[0];
@@ -299,6 +323,7 @@ function prepare(mode) {
   $('goal').replaceChildren(...(level ? [`${save.animals === 'all' ? '🐾' : '🐶'} ${nouns(level.dogs)}`, `⏱️ ${secsText(level.seconds)}`]
     .map(t => Object.assign(document.createElement('b'), { textContent: t })) : []));
   const first = run.deck.slice(0, LOAD_AHEAD);
+  preload(run.deck);
   let done = 0, ok = 0;
   const label = () => { $('readyLoad').textContent = done < first.length ? `Fetching pictures… ${done} of ${first.length}` : ok ? 'Ready!' : 'Pictures did not load. Check your internet, then press Go to retry.'; };
   $('start').disabled = true; label();
@@ -397,12 +422,11 @@ function answer(choice) {   // 0 or 1 = picture tapped, -1 = time ran out
     // credit captions appear after the pick, so they cannot give the answer away
     if (photo.cap) t.append(Object.assign(document.createElement('span'), { textContent: photo.cap }));
   });
-  const captioned = run.pair.animal.cap || run.pair.thing.cap;
   let wait;
   if (right) {
     run.score++; play('happy');
     $('message').textContent = pick(CHEERS);
-    wait = captioned ? 1500 : 600;
+    wait = RIGHT_PAUSE;
   } else {
     play('wrong');
     const words = timedOut ? 'Too slow!' : pick(OOPS);
@@ -530,7 +554,7 @@ function buildCredits() {
   const seen = new Set(), items = [];
   const link = (href, text) => Object.assign(document.createElement('a'), { href, textContent: text, target: '_blank', rel: 'noopener noreferrer' });
   for (const p of PAIRS) for (const photo of [p.animal, p.thing]) {
-    if (seen.has(photoKey(photo))) continue;
+    if (photo.original || seen.has(photoKey(photo))) continue;
     seen.add(photoKey(photo));
     const li = document.createElement('li');
     if (photo.title) li.append(`“${photo.title}” by ${photo.by}. `);
@@ -540,6 +564,7 @@ function buildCredits() {
     items.push({ needsCredit: photo.license.startsWith('CC BY') ? 0 : 1, li });
   }
   items.sort((a, b) => a.needsCredit - b.needsCredit);
+  if (PAIRS.some(p => p.animal.original)) items.push({ needsCredit: 2, li: Object.assign(document.createElement('li'), { textContent: 'Pictures from the original Dog or Not app, used with permission.' }) });
   $('creditList').replaceChildren(...items.map(i => i.li));
 }
 
@@ -573,6 +598,6 @@ fetch('game-pairs.json', { cache: 'no-cache' })
     PAIRS = data;
     buildCredits();
     $('play').disabled = false;
-    deal().slice(0, 2).forEach(loadPair);   // head start for slow internet
+    preload(deal());   // start downloading right away
   })
   .catch(() => { document.querySelector('.sub').textContent = 'The game could not load. Open it through the preview, not by double-clicking the file.'; });
