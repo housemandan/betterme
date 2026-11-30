@@ -39,6 +39,7 @@ const MAX_SAME_SIDE = 4;      // the dog is never in the same spot more than thi
 const LOAD_AHEAD = 5;         // pairs that must come first (the rest load behind them)
 const LOAD_AT_ONCE = 6;       // pictures downloading at the same time in the background
 const RIGHT_PAUSE = 0;        // milliseconds to wait after a right pick before the next pair
+const WRONG_PAUSE = 0;        // same, after a wrong pick or running out of time
 const GIVE_UP_LOADING = 25;   // seconds before a stuck pair is skipped
 const CHEERS = ['Good boy!', 'Nailed it!', 'Woof yes!', 'Sharp eyes!', 'Top dog!'];
 const OOPS = ['Fooled you!', 'Ruh-roh!', 'Not quite, bro!', 'So close!'];
@@ -434,7 +435,7 @@ function answer(choice) {   // 0 or 1 = picture tapped, -1 = time ran out
       save.run.lives--; persist();
       $('message').textContent = `${words} −1 ❤️`;
     } else $('message').textContent = words;
-    wait = 1700;
+    wait = WRONG_PAUSE;
   }
   run.at++;
   hud();
