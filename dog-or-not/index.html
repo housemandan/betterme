@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Dog or Not</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>🐶</text></svg>">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 
@@ -60,14 +60,17 @@
 </main>
 
 <main id="game" class="screen" hidden>
-  <header>
-    <button class="link" id="quit">✕ Quit</button>
-    <b id="status"></b>
-    <button class="link" id="mute" aria-label="Sound on or off"></button>
-  </header>
-  <div class="timer"><i id="bar"></i></div>
-  <div id="hearts" aria-label="Lives left"></div>
-  <h2 id="prompt">Pick the dog</h2>
+  <!-- upright phone: these stack above the pictures; sideways phone: they form the middle column -->
+  <div id="hud">
+    <header>
+      <button class="link" id="quit">✕ Quit</button>
+      <b id="status"></b>
+      <button class="link" id="mute" aria-label="Sound on or off"></button>
+    </header>
+    <div class="timer"><i id="bar"></i></div>
+    <div id="hearts" aria-label="Lives left"></div>
+    <h2 id="prompt">Pick the dog</h2>
+  </div>
   <div id="board">
     <button class="tile" id="t0" aria-label="First picture"></button>
     <button class="tile" id="t1" aria-label="Second picture"></button>
@@ -111,6 +114,6 @@
   <ol id="creditList"></ol>
 </main>
 
-<script src="game.js?v=5"></script>
+<script src="game.js?v=7"></script>
 </body>
 </html>

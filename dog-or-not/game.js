@@ -344,9 +344,11 @@ function begin() {
 }
 
 function hud() {
-  $('status').textContent = run.mode === 'sprint'
-    ? `Streak: ${run.score}`
-    : `L${run.levelNo} · ${run.score}/${run.level.dogs} · ${Math.max(0, run.left).toFixed(1)} s`;
+  // one span per line when the phone is sideways, joined with dots when it is upright
+  const parts = run.mode === 'sprint'
+    ? [`Streak: ${run.score}`]
+    : [`L${run.levelNo} · ${run.score}/${run.level.dogs}`, `${Math.max(0, run.left).toFixed(1)} s`];
+  $('status').replaceChildren(...parts.map(text => Object.assign(document.createElement('span'), { textContent: text })));
   $('hearts').textContent = run.mode === 'campaign' && save.run ? hearts(save.run.lives) : '';
   const part = Math.max(0, run.left / run.limit);
   $('bar').style.transform = `scaleX(${part})`;
@@ -524,7 +526,20 @@ function finish(why) {
   show('result');
 }
 
+/* ---------- full screen on a sideways phone (iPhones do not allow it) ---------- */
+function goFullScreen() {
+  if (!SIDEWAYS.matches || !matchMedia('(pointer: coarse)').matches || document.fullscreenElement) return;
+  const request = document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+  request?.catch(() => {});   // refused: carry on with the browser bar showing
+}
+function leaveFullScreen() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+
 /* ---------- layout: side by side or stacked, whichever makes bigger pictures ---------- */
+// must match the sideways-phone rule in style.css
+const SIDEWAYS = matchMedia('(orientation: landscape) and (max-height: 600px)');
+const MIDDLE_MIN = 100;       // narrowest middle column, in screen points
 function fit(img, crop, flipped) {
   const F = img.parentNode.clientWidth;
   const k = F * crop[2] / Math.min(img.naturalWidth, img.naturalHeight);
@@ -538,10 +553,12 @@ function fit(img, crop, flipped) {
 }
 function layout() {
   if ($('game').hidden) return;
-  const board = $('board'), W = board.clientWidth, H = board.clientHeight, gap = 10;
-  const side = Math.min((W - gap) / 2, H), stacked = Math.min(W, (H - gap) / 2);
+  const sideways = SIDEWAYS.matches;   // then the middle column needs room between the pictures
+  const board = $('board'), W = board.clientWidth, H = board.clientHeight, gap = sideways ? MIDDLE_MIN + 12 : 10;
+  const side = Math.min((W - gap) / 2, H), stacked = sideways ? 0 : Math.min(W, (H - gap) / 2);
   const size = Math.floor(Math.min(560, Math.max(side, stacked, 80)));
   board.classList.toggle('column', stacked > side);
+  $('game').style.setProperty('--mid', Math.min(220, W - 2 * size - 12) + 'px');
   [$('t0'), $('t1')].forEach((t, i) => {
     t.style.width = t.style.height = size + 'px';
     const img = t.querySelector('img');
@@ -574,8 +591,8 @@ $('play').onclick = () => { unlockAudio(); play('happy'); menu(); };
 $('restart').onclick = () => { if (confirm('Start the campaign over from level 1?')) { endRun(); menu(); } };
 $('goSprint').onclick = () => { unlockAudio(); prepare('sprint'); };
 $('goCampaign').onclick = () => { unlockAudio(); prepare('campaign'); };
-$('start').onclick = () => { if (run.deck.slice(0, LOAD_AHEAD).every(p => !cache.has(p.animal.src) || !cache.has(p.thing.src))) prepare(run.mode); else begin(); };
-$('readyBack').onclick = $('quit').onclick = $('home').onclick = $('creditsBack').onclick = $('leadersBack').onclick = menu;
+$('start').onclick = () => { goFullScreen(); if(run.deck.slice(0, LOAD_AHEAD).every(p => !cache.has(p.animal.src) || !cache.has(p.thing.src))) prepare(run.mode); else begin(); };
+$('readyBack').onclick = $('quit').onclick = $('home').onclick = $('creditsBack').onclick = $('leadersBack').onclick = () => { leaveFullScreen(); menu(); };
 $('goLeaders').onclick = () => leaders(boardTab);
 $('boardTabs').onclick = e => { if (e.target.dataset.v) leaders(e.target.dataset.v); };
 $('goCredits').onclick = () => show('credits');
