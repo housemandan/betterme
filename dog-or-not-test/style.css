@@ -42,6 +42,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .note{font-size:13px;color:#7a6656}
 
 #game{justify-content:flex-start;gap:8px;padding:8px;height:100vh;height:100dvh;min-height:0;overflow:hidden}
+#hud{display:contents}
+#status span+span::before{content:" · "}
 #game header{display:flex;justify-content:space-between;align-items:center;width:min(900px,100%)}
 #game header b{font-size:17px}
 .timer{width:min(900px,100%);height:12px;border-radius:6px;background:#eadbc6;overflow:hidden;flex:none}
@@ -95,3 +97,27 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 @keyframes nod{to{transform:rotate(8deg)}}
 @media (prefers-reduced-motion:reduce){.walker{animation:none;left:calc(50% - 100px)}.body,.leg,.head,.ear,.tongue{animation:none}}
 @media (max-height:600px){#prompt{font-size:18px}#message{height:24px;font-size:16px}#game{gap:4px}}
+
+/* sideways phone: pictures at the far left and right, everything else in the middle (game.js sets --mid) */
+@media (orientation:landscape) and (max-height:600px){
+  #game{position:relative;--side:max(8px,env(safe-area-inset-left),env(safe-area-inset-right));padding:8px var(--side)}
+  #board{justify-content:space-between}
+  #hud{position:absolute;z-index:2;top:8px;bottom:8px;left:50%;transform:translateX(-50%);width:var(--mid,110px);
+    display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto auto auto 1fr;justify-content:space-between;align-content:stretch;row-gap:8px;
+    grid-template-areas:"status status" "bar bar" "hearts hearts" "prompt prompt" "quit mute"}
+  #game header{display:contents}
+  #status{grid-area:status}
+  #status span{display:block}
+  #status span+span::before{content:none}
+  .timer{grid-area:bar;width:100%;height:18px;border-radius:9px}
+  .timer i{transform-origin:center}
+  #hearts{grid-area:hearts;font-size:20px;letter-spacing:1px}
+  #prompt{grid-area:prompt;line-height:1.2}
+  #quit{grid-area:quit;align-self:end;padding:8px 2px;white-space:nowrap}
+  #mute{grid-area:mute;align-self:end;padding:8px 2px}
+  #message{position:absolute;left:50%;transform:translateX(-50%);bottom:52px;width:var(--mid,110px);height:auto;font-size:14px}
+  /* get-ready screen: tighter, so Go! is on screen without scrolling */
+  #ready{gap:6px;padding:8px}
+  #goal{flex-direction:row;gap:24px;font-size:26px}
+  #ready .big{padding:10px}
+}
