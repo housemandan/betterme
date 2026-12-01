@@ -531,6 +531,16 @@ setInterval(() => {
   if (run.left <= 0) answer(-1);
 }, 50);
 
+// will the game ending now get onto this device's top list? (a tie with the last place does not)
+function madeBoard() {
+  if (run.mode === 'sprint') {
+    const list = save.sprint[run.secs] || [];
+    return run.score > 0 && (list.length < BOARD_SIZE || run.score > list[list.length - 1].score);
+  }
+  const row = { level: run.levelNo - 1, lives: 0, time: save.run.time };
+  return row.level > 0 && (save.runs.length < BOARD_SIZE || better(row, save.runs[save.runs.length - 1]) < 0);
+}
+
 function answer(choice) {   // 0 or 1 = picture tapped, -1 = time ran out
   if (!run || run.phase !== 'choose') return;
   // count the time since the last clock tick, so a late tap cannot beat the clock
@@ -552,12 +562,14 @@ function answer(choice) {   // 0 or 1 = picture tapped, -1 = time ran out
     $('message').textContent = pick(CHEERS);
     wait = RIGHT_PAUSE;
   } else {
-    play('wrong');
     const words = timedOut ? 'Too slow!' : pick(OOPS);
     if (run.mode === 'campaign') {   // costs a heart; the clock is left alone
       save.run.lives--; persist();
       $('message').textContent = `${words} −1 ❤️`;
     } else $('message').textContent = words;
+    // no sad noise when this miss ends a game that made the leaderboard
+    const over = run.mode === 'sprint' || save.run.lives < 1;
+    if (!(over && madeBoard())) play('wrong');
     wait = WRONG_PAUSE;
   }
   run.at++;
@@ -590,7 +602,7 @@ function finish(why) {
     title = why === 'cleared' ? 'You beat them all!' : why === 'timeout' ? 'Time’s up!' : why === 'offline' ? 'Pictures are not loading' : 'Game over';
     text = `You got ${run.score} in a row at ${secs} s.`;
     button = 'Play again'; action = () => prepare('sprint');
-    if (why === 'cleared') play('win'); else if (why !== 'offline') play('sad');
+    if (why === 'cleared') play('win'); else if (why !== 'offline' && !entry) play('sad');
   } else if (why === 'passed') {
     save.run.time += run.level.seconds - Math.max(0, run.left);
     save.run.level = run.levelNo + 1; persist();
@@ -614,7 +626,7 @@ function finish(why) {
     entry = endRun(); sent = endedPost; board = save.runs; redraw = () => campaignTable(entry);
     face = '🐕'; title = 'Game over'; text = `Out of hearts on level ${run.levelNo}. Levels cleared: ${cleared}.`;
     button = 'New campaign'; action = () => prepare('campaign');
-    play('sad');
+    if (!entry) play('sad');
   } else {
     face = '🐕';
     title = why === 'offline' ? 'Pictures are not loading' : why === 'outofpictures' ? 'Out of pictures!' : 'Time’s up!';
@@ -625,7 +637,7 @@ function finish(why) {
   const showBoard = () => $('resultBoard').replaceChildren(...(redraw
     ? [Object.assign(document.createElement('p'), { className: 'note', textContent: 'This device' }), redraw()] : []));
   showBoard();
-  // made the top list: celebrate, after the dog has had its say
+  // made the top list: celebrate (after the level-passed sound, if there was one)
   const rank = entry ? board.indexOf(entry) + 1 : 0;
   $('rank').textContent = rank ? (rank === 1 ? '🥇 New record!' : `⭐ Top ${BOARD_SIZE}! You are number ${rank}.`) : '';
   if (rank) {
@@ -634,7 +646,7 @@ function finish(why) {
       if (id !== runId || $('result').hidden) return;
       play('record');
       confetti(70, ['⭐', '🎉', '🦴', '🐾', '🏅']);
-    }, why === 'cleared' || why === 'passed' ? 900 : 1200);
+    }, why === 'cleared' || why === 'passed' ? 900 : 200);
   }
   // the worldwide places, filled in when the score arrives
   const ticket = runId;
