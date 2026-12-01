@@ -34,6 +34,8 @@ const SPEEDS = [
 ];
 const SPRINT_SECONDS = 1;     // Sprint: speed picked for a new player
 const BOARD_SIZE = 10;        // names kept on each leaderboard
+// worldwide leaderboard (code: build/dogornot-scores-worker.js, which also lists LEVELS and SPEEDS)
+const SCORES_URL = 'https://dogornot-scores.housemandan.workers.dev';
 const MIRROR_CHANCE = 0.5;    // how often each picture is shown flipped left-to-right
 const MAX_SAME_SIDE = 4;      // the dog is never in the same spot more than this many times in a row
 const LOAD_AHEAD = 5;         // pairs that must come first (the rest load behind them)
@@ -55,7 +57,7 @@ const shuffle = list => {
 
 const STORE = 'dogornot-game';
 // run = the campaign in progress (kept if you close the page); runs = campaign leaderboard
-const save = { animals: 'dogs', speed: SPRINT_SECONDS, sound: 'on', name: '', sprint: {}, run: null, runs: [] };
+const save = { animals: 'dogs', speed: SPRINT_SECONDS, sound: 'on', name: '', sprint: {}, run: null, runs: [], mine: {} };
 try { Object.assign(save, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { /* start fresh */ }
 const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch (e) { /* private mode */ } };
 
@@ -226,7 +228,28 @@ function menu() {
   show('menu');
 }
 
-/* ---------- leaderboards (saved on this device) ---------- */
+/* ---------- worldwide scores ---------- */
+function call(path, options) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
+  return fetch(SCORES_URL + path, { ...options, signal: stop.signal })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .finally(() => clearTimeout(timer));
+}
+// sends a finished score; sending the same one again only changes its name
+function post(score) {
+  const id = [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, '0')).join('');
+  save.mine[score.board] = id; persist();
+  return send({ data: { id, ...score }, done: Promise.resolve() });
+}
+function send(sent) {
+  sent.data.name = playerName();
+  const body = JSON.stringify(sent.data);
+  // one after the other, so an old name never lands after a new one
+  sent.done = sent.done.then(() => call('/score', { method: 'POST', body, keepalive: true })).catch(() => null);
+  return sent;
+}
+
+/* ---------- leaderboards (this device, and worldwide) ---------- */
 const speedOf = secs => SPEEDS.find(s => s.secs === secs) || SPEEDS.find(s => s.secs === SPRINT_SECONDS);
 const playerName = () => save.name.trim() || 'Player';
 // Sprint: longest streaks first. A tie keeps the earlier score on top.
@@ -243,16 +266,19 @@ function addSprint(secs, score) {
 const better = (a, b) => b.level - a.level || b.lives - a.lives || a.time - b.time;
 const hearts = n => '❤️'.repeat(Math.max(0, n)) + '🤍'.repeat(Math.max(0, CAMPAIGN_LIVES - n));
 // closes the campaign in progress and puts it on the board; returns its row if it made the top list
+let endedPost = null;   // the worldwide copy of the run that just ended
 function endRun() {
   const r = save.run;
   save.run = null;
   let entry = null;
+  endedPost = null;
   if (r && r.level > 1) {
     const row = { name: playerName(), level: r.level - 1, lives: Math.max(0, r.lives), time: r.time };
     save.runs.push(row);
     save.runs.sort(better);
     save.runs.splice(BOARD_SIZE);
     if (save.runs.includes(row)) entry = row;
+    endedPost = post({ board: 'campaign', score: row.level, lives: row.lives, time: row.time });
   }
   persist();
   return entry;
@@ -271,8 +297,9 @@ function table(rows, mine, empty) {
   return list;
 }
 const sprintTable = (secs, mine) => table((save.sprint[secs] || []).map(entry => ({ entry, value: `${entry.score} in a row` })), mine, 'No scores yet at this speed.');
-const campaignTable = mine => table(save.runs.map(entry => ({ entry,
-  value: `${entry.level} level${entry.level > 1 ? 's' : ''} · ${entry.lives}❤️ · ${entry.time.toFixed(1)} s` })), mine, 'Clear a level, then finish your run to get on the board.');
+const campaignValue = (level, lives, time) => `${level} level${level > 1 ? 's' : ''} · ${lives}❤️ · ${time.toFixed(1)} s`;
+const campaignTable = mine => table(save.runs.map(entry => ({ entry, value: campaignValue(entry.level, entry.lives, entry.time) })),
+  mine, 'Clear a level, then finish your run to get on the board.');
 
 /* ---------- celebrations ---------- */
 function confetti(count, symbols) {
@@ -290,21 +317,31 @@ function confetti(count, symbols) {
   setTimeout(() => box.remove(), 3500);
 }
 
-let boardTab = 'sprint';
-function leaders(tab, secs) {
-  boardTab = tab;
-  const speed = speedOf(secs === undefined ? save.speed : secs);
-  $('boardTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === tab));
-  $('boardSpeeds').hidden = tab !== 'sprint';
+let boardTab = 'sprint', boardWhere = 'world', boardRange = 'all', boardSecs = SPRINT_SECONDS, boardAsk = 0;
+function leaders() {
+  const speed = speedOf(boardSecs), world = boardWhere === 'world', sprint = boardTab === 'sprint', ask = ++boardAsk;
+  for (const [key, value] of [['boardWhere', boardWhere], ['boardTabs', boardTab], ['boardRange', boardRange]])
+    $(key).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === value));
+  $('boardRange').hidden = !world;
+  $('boardSpeeds').hidden = !sprint;
   $('boardSpeeds').replaceChildren(...SPEEDS.map(s => {
     const b = document.createElement('button');
     b.append(s.name, Object.assign(document.createElement('small'), { textContent: `${s.secs} s` }));
     b.className = s.secs === speed.secs ? 'on' : '';
-    b.onclick = () => leaders('sprint', s.secs);
+    b.onclick = () => { boardSecs = s.secs; leaders(); };
     return b;
   }));
-  $('boardList').replaceChildren(tab === 'sprint' ? sprintTable(speed.secs) : campaignTable());
+  $('boardNote').textContent = world ? 'Scores from players everywhere.' : 'Scores saved on this device only.';
   show('leaders');
+  if (!world) return $('boardList').replaceChildren(sprint ? sprintTable(speed.secs) : campaignTable());
+  const say = text => $('boardList').replaceChildren(table([], null, text));
+  say('Loading…');
+  const board = sprint ? `sprint:${speed.secs}` : 'campaign';
+  call(`/top?board=${board}&range=${boardRange}&mine=${save.mine[board] || ''}`).then(({ rows }) => {
+    if (ask !== boardAsk) return;   // another board was picked meanwhile
+    const list = rows.map(r => ({ entry: r, value: sprint ? `${r.score} in a row` : campaignValue(r.score, r.lives, r.time) }));
+    $('boardList').replaceChildren(table(list, rows.find(r => r.mine), 'No scores yet. Be the first!'));
+  }).catch(() => { if (ask === boardAsk) say('Could not reach the worldwide board. Check your internet, or tap This device.'); });
 }
 
 /* ---------- playing ---------- */
@@ -455,10 +492,14 @@ function finish(why) {
   run.phase = 'over';
   let face, title, text, button, action, entry = null, redraw = null;
   let board = [];   // the leaderboard the new score belongs to
+  let sent = null;  // the worldwide copy of the new score
   const mode = run.mode;
   if (mode === 'sprint') {
     const secs = run.secs;
-    if (run.score) entry = addSprint(secs, run.score);
+    if (run.score) {
+      entry = addSprint(secs, run.score);
+      sent = post({ board: `sprint:${secs}`, score: run.score });
+    }
     board = save.sprint[secs] || [];
     redraw = () => sprintTable(secs, entry);
     face = why === 'cleared' ? '🏆' : '🐶';
@@ -474,7 +515,7 @@ function finish(why) {
     confetti(24, ['🦴', '🐾', '🎉']);
     if (run.levelNo >= LEVELS.length) {
       const lives = save.run.lives;
-      entry = endRun(); board = save.runs; redraw = () => campaignTable(entry);
+      entry = endRun(); sent = endedPost; board = save.runs; redraw = () => campaignTable(entry);
       face = '🏆'; title = 'Campaign complete!'; text = `All ${LEVELS.length} levels, ${hearts(lives)} left.`;
       button = 'Play again';
     } else {
@@ -486,7 +527,7 @@ function finish(why) {
     action = () => prepare('campaign');
   } else if (why === 'gameover') {
     const cleared = run.levelNo - 1;
-    entry = endRun(); board = save.runs; redraw = () => campaignTable(entry);
+    entry = endRun(); sent = endedPost; board = save.runs; redraw = () => campaignTable(entry);
     face = '🐕'; title = 'Game over'; text = `Out of hearts on level ${run.levelNo}. Levels cleared: ${cleared}.`;
     button = 'New campaign'; action = () => prepare('campaign');
     play('sad');
@@ -497,7 +538,9 @@ function finish(why) {
     button = `Retry level ${run.levelNo}`; action = () => prepare('campaign');
   }
   if (why === 'offline') text += ' Check your internet and try again.';
-  $('resultBoard').replaceChildren(...(redraw ? [redraw()] : []));
+  const showBoard = () => $('resultBoard').replaceChildren(...(redraw
+    ? [Object.assign(document.createElement('p'), { className: 'note', textContent: 'This device' }), redraw()] : []));
+  showBoard();
   // made the top list: celebrate, after the dog has had its say
   const rank = entry ? board.indexOf(entry) + 1 : 0;
   $('rank').textContent = rank ? (rank === 1 ? '🥇 New record!' : `⭐ Top ${BOARD_SIZE}! You are number ${rank}.`) : '';
@@ -509,14 +552,31 @@ function finish(why) {
       confetti(70, ['⭐', '🎉', '🦴', '🐾', '🏅']);
     }, why === 'cleared' || why === 'passed' ? 900 : 1200);
   }
+  // the worldwide places, filled in when the score arrives
+  const ticket = runId;
+  const showWorld = () => {
+    $('world').textContent = sent ? '🌍 Sending your score…' : '';
+    if (!sent) return;
+    const done = sent.done;
+    done.then(r => {
+      if (ticket !== runId || done !== sent.done) return;
+      $('world').textContent = r
+        ? `🌍 Worldwide: #${r.all} all time${r.week ? ` · #${r.week} past 7 days` : ''}`
+        : 'Could not reach the worldwide board. Your score is saved on this device.';
+    });
+  };
+  showWorld();
   // the score is saved already; typing a name just relabels it
-  $('nameRow').hidden = !entry;
+  $('nameRow').hidden = !entry && !sent;
   $('name').value = save.name;
+  let typing;
   $('name').oninput = () => {
     save.name = $('name').value.slice(0, 14);
-    entry.name = playerName();
+    if (entry) entry.name = playerName();
     persist();
-    $('resultBoard').replaceChildren(redraw());
+    showBoard();
+    clearTimeout(typing);   // send the new name once typing pauses
+    if (sent) typing = setTimeout(() => { send(sent); showWorld(); }, 800);
   };
   $('resultFace').textContent = face; $('resultTitle').textContent = title; $('resultText').textContent = text;
   $('again').textContent = button;
@@ -593,8 +653,10 @@ $('goSprint').onclick = () => { unlockAudio(); prepare('sprint'); };
 $('goCampaign').onclick = () => { unlockAudio(); prepare('campaign'); };
 $('start').onclick = () => { goFullScreen(); if(run.deck.slice(0, LOAD_AHEAD).every(p => !cache.has(p.animal.src) || !cache.has(p.thing.src))) prepare(run.mode); else begin(); };
 $('readyBack').onclick = $('quit').onclick = $('home').onclick = $('creditsBack').onclick = $('leadersBack').onclick = () => { leaveFullScreen(); menu(); };
-$('goLeaders').onclick = () => leaders(boardTab);
-$('boardTabs').onclick = e => { if (e.target.dataset.v) leaders(e.target.dataset.v); };
+$('goLeaders').onclick = () => { boardSecs = save.speed; leaders(); };
+$('boardWhere').onclick = e => { if (e.target.dataset.v) { boardWhere = e.target.dataset.v; leaders(); } };
+$('boardRange').onclick = e => { if (e.target.dataset.v) { boardRange = e.target.dataset.v; leaders(); } };
+$('boardTabs').onclick = e => { if (e.target.dataset.v) { boardTab = e.target.dataset.v; leaders(); } };
 $('goCredits').onclick = () => show('credits');
 $('t0').onclick = () => answer(0);
 $('t1').onclick = () => answer(1);

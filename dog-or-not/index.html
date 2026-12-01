@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Dog or Not</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>🐶</text></svg>">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -92,7 +92,8 @@
   <h2 id="resultTitle"></h2>
   <p id="resultText"></p>
   <p id="rank" role="status"></p>
-  <label id="nameRow">Your name <input id="name" maxlength="14" autocomplete="off" placeholder="Player"></label>
+  <p id="world" role="status"></p>
+  <label id="nameRow">Your name (public) <input id="name" maxlength="14" autocomplete="off" placeholder="Player"></label>
   <div id="resultBoard"></div>
   <button class="big" id="again"></button>
   <button class="link" id="home">Menu</button>
@@ -101,10 +102,12 @@
 <main id="leaders" class="screen" hidden>
   <button class="link" id="leadersBack">← Back</button>
   <h2>Leaderboards</h2>
+  <div class="seg" id="boardWhere"><button data-v="world">🌍 Worldwide</button><button data-v="device">📱 This device</button></div>
   <div class="seg" id="boardTabs"><button data-v="sprint">Sprint</button><button data-v="campaign">Campaign</button></div>
   <div id="boardSpeeds" class="speeds"></div>
+  <div class="seg" id="boardRange"><button data-v="all">All time</button><button data-v="week">Past 7 days</button></div>
   <div id="boardList"></div>
-  <p class="note">Scores are saved on this device only.</p>
+  <p class="note" id="boardNote"></p>
 </main>
 
 <main id="credits" class="screen" hidden>
@@ -114,6 +117,6 @@
   <ol id="creditList"></ol>
 </main>
 
-<script src="game.js?v=7"></script>
+<script src="game.js?v=8"></script>
 </body>
 </html>
