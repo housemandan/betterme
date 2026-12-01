@@ -568,7 +568,7 @@ function finish(why) {
     face = why === 'cleared' ? '🏆' : '🐶';
     title = why === 'cleared' ? 'You beat them all!' : why === 'timeout' ? 'Time’s up!' : why === 'offline' ? 'Pictures are not loading' : 'Game over';
     text = `You got ${run.score} in a row at ${secs} s.`;
-    button = 'Run it back'; action = () => prepare('sprint');
+    button = 'Play again'; action = () => prepare('sprint');
     if (why === 'cleared') play('win'); else if (why !== 'offline') play('sad');
   } else if (why === 'passed') {
     save.run.time += run.level.seconds - Math.max(0, run.left);
