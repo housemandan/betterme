@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Dog or Not</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>🐶</text></svg>">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 
@@ -42,6 +42,15 @@
 
 <main id="menu" class="screen" hidden>
   <h2>Dog or Not?</h2>
+  <section id="earlier" class="settings" hidden>
+    <div id="earlierAsk">
+      <b>Add your earlier best scores to the worldwide board?</b>
+      <div id="earlierList"></div>
+      <p class="note">Names are public. These count for All time only.</p>
+      <div class="choices"><button class="big" id="earlierYes">Add my scores</button><button class="link" id="earlierNo">No thanks</button></div>
+    </div>
+    <p id="earlierNote" class="note" role="status"></p>
+  </section>
   <button class="big" id="goSprint">⚡ Sprint<small id="sprintInfo"></small></button>
   <div id="speeds" class="speeds" aria-label="Sprint speed"></div>
   <button class="big alt" id="goCampaign">🏆 Campaign<small id="campaignInfo"></small></button>
@@ -117,6 +126,6 @@
   <ol id="creditList"></ol>
 </main>
 
-<script src="game.js?v=8"></script>
+<script src="game.js?v=9"></script>
 </body>
 </html>

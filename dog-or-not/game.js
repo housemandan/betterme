@@ -225,6 +225,7 @@ function menu() {
   $('animalNote').textContent = save.animals === 'all' ? `Only ${others} non-dog pair so far. More coming!` : '';
   for (const key of ['animals', 'sound']) $(key).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === save[key]));
   $('mute').textContent = save.sound === 'on' ? '🔊' : '🔇';
+  offerEarlier();
   show('menu');
 }
 
@@ -235,9 +236,10 @@ function call(path, options) {
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .finally(() => clearTimeout(timer));
 }
+const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, '0')).join('');
 // sends a finished score; sending the same one again only changes its name
 function post(score) {
-  const id = [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, '0')).join('');
+  const id = newId();
   save.mine[score.board] = id; persist();
   return send({ data: { id, ...score }, done: Promise.resolve() });
 }
@@ -249,13 +251,74 @@ function send(sent) {
   return sent;
 }
 
+/* ---------- scores from before the worldwide board: offered once, the best one per board ---------- */
+// save.queue = agreed to but not yet received, so it is tried again next visit
+function earlierBests() {
+  const found = SPEEDS.map(s => ({ board: `sprint:${s.secs}`, label: `${s.name} ${s.secs} s`,
+    entry: (save.sprint[s.secs] || []).find(e => !e.w) }));
+  found.push({ board: 'campaign', label: 'Campaign', entry: save.runs.find(e => !e.w) });
+  return found.filter(f => f.entry);
+}
+function offerEarlier() {
+  const found = save.earlier ? [] : earlierBests();
+  $('earlier').hidden = !found.length && !earlierNote;
+  $('earlierAsk').hidden = !found.length;
+  $('earlierNote').textContent = earlierNote;
+  if (!found.length || $('earlierList').childElementCount) return;   // keep names being typed
+  $('earlierList').replaceChildren(...found.map(f => {
+    const row = document.createElement('label');
+    const what = f.board === 'campaign' ? `${f.entry.level} level${f.entry.level > 1 ? 's' : ''}` : `${f.entry.score} in a row`;
+    const input = Object.assign(document.createElement('input'), { maxLength: 14, value: f.entry.name, autocomplete: 'off' });
+    input.dataset.board = f.board;
+    input.setAttribute('aria-label', `Name for ${f.label}`);
+    row.append(Object.assign(document.createElement('span'), { textContent: `${f.label}: ${what}` }), input);
+    return row;
+  }));
+}
+let earlierNote = '', sending = false;
+function answerEarlier(yes) {
+  if (yes) {
+    save.queue = earlierBests().map(({ board, entry }) => {
+      const input = $('earlierList').querySelector(`input[data-board="${board}"]`);
+      const name = (input ? input.value : entry.name).trim() || 'Player';
+      const score = board === 'campaign' ? { score: entry.level, lives: entry.lives, time: entry.time } : { score: entry.score };
+      return { id: newId(), board, name, ...score, old: true };
+    });
+  }
+  save.earlier = yes ? 'yes' : 'no';
+  persist();
+  earlierNote = yes ? '🌍 Adding your scores…' : '';
+  offerEarlier();
+  sendQueue();
+}
+async function sendQueue() {
+  if (sending || !(save.queue || []).length) return;
+  sending = true;
+  let failed = false;
+  for (const data of [...save.queue]) {
+    try {
+      await call('/score', { method: 'POST', body: JSON.stringify(data) });
+      if (!save.mine[data.board]) save.mine[data.board] = data.id;
+    } catch (e) {
+      if (e.message !== '400') { failed = true; break; }   // 400 = refused for good, so drop it
+    }
+    save.queue = save.queue.filter(q => q.id !== data.id);
+    persist();
+  }
+  sending = false;
+  if (earlierNote) {
+    earlierNote = failed ? 'Could not reach the worldwide board. Your scores will be sent next time.' : '🌍 Your scores are on the All time board.';
+    if (!$('menu').hidden) offerEarlier();
+  }
+}
+
 /* ---------- leaderboards (this device, and worldwide) ---------- */
 const speedOf = secs => SPEEDS.find(s => s.secs === secs) || SPEEDS.find(s => s.secs === SPRINT_SECONDS);
 const playerName = () => save.name.trim() || 'Player';
 // Sprint: longest streaks first. A tie keeps the earlier score on top.
 function addSprint(secs, score) {
   const list = save.sprint[secs] || (save.sprint[secs] = []);
-  const entry = { name: playerName(), score };
+  const entry = { name: playerName(), score, w: 1 };   // w: already handled for the worldwide board
   list.push(entry);
   list.sort((a, b) => b.score - a.score);
   list.splice(BOARD_SIZE);
@@ -273,7 +336,7 @@ function endRun() {
   let entry = null;
   endedPost = null;
   if (r && r.level > 1) {
-    const row = { name: playerName(), level: r.level - 1, lives: Math.max(0, r.lives), time: r.time };
+    const row = { name: playerName(), level: r.level - 1, lives: Math.max(0, r.lives), time: r.time, w: 1 };
     save.runs.push(row);
     save.runs.sort(better);
     save.runs.splice(BOARD_SIZE);
@@ -658,6 +721,8 @@ $('boardWhere').onclick = e => { if (e.target.dataset.v) { boardWhere = e.target
 $('boardRange').onclick = e => { if (e.target.dataset.v) { boardRange = e.target.dataset.v; leaders(); } };
 $('boardTabs').onclick = e => { if (e.target.dataset.v) { boardTab = e.target.dataset.v; leaders(); } };
 $('goCredits').onclick = () => show('credits');
+$('earlierYes').onclick = () => answerEarlier(true);
+$('earlierNo').onclick = () => answerEarlier(false);
 $('t0').onclick = () => answer(0);
 $('t1').onclick = () => answer(1);
 $('animals').onclick = e => { if (e.target.dataset.v) { save.animals = e.target.dataset.v; persist(); menu(); } };
@@ -671,6 +736,7 @@ addEventListener('keydown', e => {
 
 /* ---------- start ---------- */
 loadSounds();
+sendQueue();
 $('play').disabled = true;
 fetch('game-pairs.json', { cache: 'no-cache' })
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })

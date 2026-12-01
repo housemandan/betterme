@@ -41,6 +41,12 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #nameRow{font-size:15px}
 #name{font:inherit;width:170px;padding:7px 10px;border:2px solid #33231a;border-radius:10px;margin-left:6px}
 #leaders{justify-content:flex-start}
+#earlierList label{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;text-align:left;font-size:14px}
+#earlierList input{font:inherit;width:130px;padding:4px 8px;border:2px solid #33231a;border-radius:8px}
+#earlierNote:empty{display:none}
+.choices{display:flex;justify-content:center;align-items:center;gap:8px;margin:8px 0 4px}
+.choices .big{width:auto;font-size:17px;padding:9px 16px}
+@media (max-height:600px){#menu{justify-content:safe center}}
 .note{font-size:13px;color:#7a6656}
 
 #game{justify-content:flex-start;gap:8px;padding:8px;height:100vh;height:100dvh;min-height:0;overflow:hidden}
