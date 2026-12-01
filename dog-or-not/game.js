@@ -67,7 +67,7 @@ const shuffle = list => {
 
 const STORE = 'dogornot-game';
 // run = the campaign in progress (kept if you close the page); runs = campaign leaderboard
-const save = { animals: 'dogs', speed: SPRINT_SECONDS, sound: 'on', name: '', sprint: {}, run: null, runs: [], mine: {} };
+const save = { animals: 'dogs', speed: SPRINT_SECONDS, sound: 'on', name: '', sprint: {}, run: null, runs: [], mine: {}, tops: {} };
 try { Object.assign(save, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { /* start fresh */ }
 const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch (e) { /* private mode */ } };
 
@@ -444,6 +444,7 @@ function prepare(mode) {
   // campaign: show the goal of the coming level in big type
   $('goal').replaceChildren(...(level ? [`${save.animals === 'all' ? '🐾' : '🐶'} ${nouns(level.dogs)}`, `⏱️ ${secsText(level.seconds)}`]
     .map(t => Object.assign(document.createElement('b'), { textContent: t })) : []));
+  refreshTop(mode === 'sprint' ? `sprint:${run.secs}` : 'campaign');
   const first = run.deck.slice(0, LOAD_AHEAD);
   preload(run.deck);
   let done = 0, ok = 0;
@@ -531,14 +532,33 @@ setInterval(() => {
   if (run.left <= 0) answer(-1);
 }, 50);
 
-// will the game ending now get onto this device's top list? (a tie with the last place does not)
-function madeBoard() {
-  if (run.mode === 'sprint') {
-    const list = save.sprint[run.secs] || [];
-    return run.score > 0 && (list.length < BOARD_SIZE || run.score > list[list.length - 1].score);
+/* ---------- is this finished game worth a celebration? ---------- */
+// The worldwide top 10 is fetched as each game starts (and kept), so nothing has to wait when it ends.
+const refreshTop = board => call(`/top?board=${board}&range=all`)
+  .then(({ rows }) => { save.tops[board] = rows; persist(); })
+  .catch(() => { /* the last copy is used */ });
+// strictly better than another score (a tie does not count)
+const ahead = (a, b) => (b.score - a.score || (b.lives || 0) - (a.lives || 0) || (a.time || 0) - (b.time || 0)) < 0;
+// the celebration line for the game ending now, or '' for none; decided once per game
+function verdict() {
+  if (run.verdict !== undefined) return run.verdict;
+  const sprint = run.mode === 'sprint';
+  const mine = sprint ? { score: run.score }
+    : { score: save.run.level - 1, lives: Math.max(0, save.run.lives), time: save.run.time };
+  const device = sprint ? save.sprint[run.secs] || []
+    : save.runs.map(r => ({ score: r.level, lives: r.lives, time: r.time }));
+  const world = save.tops[sprint ? `sprint:${run.secs}` : 'campaign'];
+  let text = '';
+  if (mine.score < 1) text = '';
+  else if (world && world.length >= BOARD_SIZE) {          // full worldwide board: only its top 10 counts
+    const place = world.findIndex(r => ahead(mine, r)) + 1;
+    if (place) text = place === 1 ? '🥇 New worldwide record!' : `⭐ Worldwide top ${BOARD_SIZE}! Number ${place}.`;
+  } else if (world) {                                      // still filling up: beat your own best here
+    if (!device.length || ahead(mine, device[0])) text = '🥇 Your new best!';
+  } else if (device.length < BOARD_SIZE || ahead(mine, device[device.length - 1])) {
+    text = `⭐ Top ${BOARD_SIZE} on this device!`;           // the worldwide board was never reached
   }
-  const row = { level: run.levelNo - 1, lives: 0, time: save.run.time };
-  return row.level > 0 && (save.runs.length < BOARD_SIZE || better(row, save.runs[save.runs.length - 1]) < 0);
+  return (run.verdict = text);
 }
 
 function answer(choice) {   // 0 or 1 = picture tapped, -1 = time ran out
@@ -567,9 +587,9 @@ function answer(choice) {   // 0 or 1 = picture tapped, -1 = time ran out
       save.run.lives--; persist();
       $('message').textContent = `${words} −1 ❤️`;
     } else $('message').textContent = words;
-    // no sad noise when this miss ends a game that made the leaderboard
+    // no sad noise when this miss ends a game that earned a celebration
     const over = run.mode === 'sprint' || save.run.lives < 1;
-    if (!(over && madeBoard())) play('wrong');
+    if (!(over && verdict())) play('wrong');
     wait = WRONG_PAUSE;
   }
   run.at++;
@@ -587,22 +607,22 @@ function answer(choice) {   // 0 or 1 = picture tapped, -1 = time ran out
 function finish(why) {
   run.phase = 'over';
   let face, title, text, button, action, entry = null, redraw = null;
-  let board = [];   // the leaderboard the new score belongs to
   let sent = null;  // the worldwide copy of the new score
+  let win = '';     // the celebration line, if this game earned one
   const mode = run.mode;
   if (mode === 'sprint') {
     const secs = run.secs;
     if (run.score) {
+      win = verdict();
       entry = addSprint(secs, run.score);
       sent = post({ board: `sprint:${secs}`, score: run.score });
     }
-    board = save.sprint[secs] || [];
     redraw = () => sprintTable(secs, entry);
     face = why === 'cleared' ? '🏆' : '🐶';
     title = why === 'cleared' ? 'You beat them all!' : why === 'timeout' ? 'Time’s up!' : why === 'offline' ? 'Pictures are not loading' : 'Game over';
     text = `You got ${run.score} in a row at ${secs} s.`;
     button = 'Play again'; action = () => prepare('sprint');
-    if (why === 'cleared') play('win'); else if (why !== 'offline' && !entry) play('sad');
+    if (why === 'cleared') play('win'); else if (why !== 'offline' && !win) play('sad');
   } else if (why === 'passed') {
     save.run.time += run.level.seconds - Math.max(0, run.left);
     save.run.level = run.levelNo + 1; persist();
@@ -611,7 +631,8 @@ function finish(why) {
     confetti(24, ['🦴', '🐾', '🎉']);
     if (run.levelNo >= LEVELS.length) {
       const lives = save.run.lives;
-      entry = endRun(); sent = endedPost; board = save.runs; redraw = () => campaignTable(entry);
+      win = verdict();
+      entry = endRun(); sent = endedPost; redraw = () => campaignTable(entry);
       face = '🏆'; title = 'Campaign complete!'; text = `All ${LEVELS.length} levels, ${hearts(lives)} left.`;
       button = 'Play again';
     } else {
@@ -623,10 +644,11 @@ function finish(why) {
     action = () => prepare('campaign');
   } else if (why === 'gameover') {
     const cleared = run.levelNo - 1;
-    entry = endRun(); sent = endedPost; board = save.runs; redraw = () => campaignTable(entry);
+    win = verdict();
+    entry = endRun(); sent = endedPost; redraw = () => campaignTable(entry);
     face = '🐕'; title = 'Game over'; text = `Out of hearts on level ${run.levelNo}. Levels cleared: ${cleared}.`;
     button = 'New campaign'; action = () => prepare('campaign');
-    if (!entry) play('sad');
+    if (!win) play('sad');
   } else {
     face = '🐕';
     title = why === 'offline' ? 'Pictures are not loading' : why === 'outofpictures' ? 'Out of pictures!' : 'Time’s up!';
@@ -637,10 +659,9 @@ function finish(why) {
   const showBoard = () => $('resultBoard').replaceChildren(...(redraw
     ? [Object.assign(document.createElement('p'), { className: 'note', textContent: 'This device' }), redraw()] : []));
   showBoard();
-  // made the top list: celebrate (after the level-passed sound, if there was one)
-  const rank = entry ? board.indexOf(entry) + 1 : 0;
-  $('rank').textContent = rank ? (rank === 1 ? '🥇 New record!' : `⭐ Top ${BOARD_SIZE}! You are number ${rank}.`) : '';
-  if (rank) {
+  // celebrate (after the level-passed sound, if there was one)
+  $('rank').textContent = win;
+  if (win) {
     const id = runId;
     setTimeout(() => {
       if (id !== runId || $('result').hidden) return;
