@@ -374,8 +374,10 @@ function table(rows, mine, empty) {
   rows.forEach(r => {
     const li = document.createElement('li');
     if (r.entry === mine) li.className = 'mine';
-    li.append(Object.assign(document.createElement('span'), { textContent: r.entry.name }),
-              Object.assign(document.createElement('b'), { textContent: r.value }));
+    const line = Object.assign(document.createElement('div'), { className: 'line' });
+    line.append(Object.assign(document.createElement('span'), { textContent: r.entry.name }),
+                Object.assign(document.createElement('b'), { textContent: r.value }));
+    li.append(line);
     list.append(li);
   });
   return list;

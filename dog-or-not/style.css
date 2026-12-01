@@ -31,10 +31,11 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .speeds button{flex:1;min-width:0;border:2px solid #e8590c;border-radius:10px;background:#fff;padding:5px 2px;font-size:13px;font-weight:700}
 .speeds button small{display:block;font-weight:400}
 .speeds button.on{background:#e8590c;color:#fff}
-.board{width:min(340px,92vw);margin:0;padding:8px 14px 8px 38px;background:#fff;border-radius:14px;text-align:left}
+.board{width:min(380px,94vw);margin:0;font-size:14px;padding:8px 10px 8px 34px;background:#fff;border-radius:14px;text-align:left}
 .board li{padding:3px 0}
-.board li span{display:inline-block;max-width:55%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:bottom}
-.board li b{float:right}
+.board .line{display:inline-flex;justify-content:space-between;gap:8px;width:100%;vertical-align:bottom}
+.board .line span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.board .line b{white-space:nowrap}
 .board li.mine{color:#e8590c;font-weight:700}
 #world{font-size:15px;font-weight:700;max-width:340px}
 #world:empty{display:none}
