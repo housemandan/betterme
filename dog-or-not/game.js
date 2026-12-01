@@ -16,13 +16,23 @@ const LEVELS = [
   { dogs: 15, seconds: 10.5 },  // level 10
 ];
 const CAMPAIGN_LIVES = 3;     // hearts for the whole campaign (all levels together)
-// The sounds from the Android app (folder "sounds"). Several names = one is picked at random.
+// Sounds (folder "sounds"). Several names = one is picked at random. No ending = .ogg (from the Android app);
+// the .mp3 files are free sounds from Mixkit and Freesound.
 const SOUNDS = {
-  happy:  ['dog_happy_1', 'dog_happy_2', 'dog_happy_3', 'dog_happy_4', 'dog_happy_5'],   // right pick
-  wrong:  ['dog_wrong'],                                                                // wrong pick
-  sad:    ['dog_sad_1', 'dog_sad_2', 'dog_sad_3', 'dog_sad_4', 'dog_sad_5'],            // game lost
-  win:    ['level_win'],                                                                // level passed
-  record: ['new_score'],                                                                // made a leaderboard
+  happy:  ['dog_happy_1', 'dog_happy_2', 'dog_happy_3', 'dog_happy_4', 'dog_happy_5',        // right pick
+           'bark_twice.mp3', 'bark_deep.mp3', 'bark_retriever.mp3'],
+  wrong:  ['dog_wrong', 'whine_chihuahua.mp3', 'whine_little.mp3', 'whine_dog.mp3'],        // wrong pick
+  sad:    ['dog_sad_1', 'dog_sad_2', 'dog_sad_3', 'dog_sad_4', 'dog_sad_5',                  // game lost
+           'howl_single.mp3', 'howl_long.mp3'],
+  win:    ['level_win'],                                                                    // level passed
+  record: ['crowd_cheer.mp3', 'fanfare_medieval.mp3'],                                      // made a leaderboard
+};
+// longest each kind may play, in seconds, so long clips do not pile up in a fast round
+const SOUND_LIMIT = { happy: 0.7, wrong: 1, sad: 3, record: 5 };
+// per file: [seconds of quiet to skip at the start, volume]
+const SOUND_TUNE = {
+  'bark_retriever.mp3': [0, 0.7], 'whine_little.mp3': [0, 0.6], 'whine_dog.mp3': [0.3, 0.65],
+  'howl_single.mp3': [0.25, 0.7], 'howl_long.mp3': [0, 0.75], 'crowd_cheer.mp3': [0.5, 1],
 };
 // Sprint speeds, easiest first. Each speed has its own leaderboard.
 const SPEEDS = [
@@ -78,20 +88,30 @@ function loadSounds() {
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if (!Offline) return;
   const decoder = new Offline(1, 1, 44100);
-  Object.values(SOUNDS).flat().forEach(name => fetch(`sounds/${name}.ogg`)
+  Object.values(SOUNDS).flat().forEach(name => fetch(`sounds/${name.includes('.') ? name : name + '.ogg'}`)
     .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
     .then(data => new Promise((ok, no) => decoder.decodeAudioData(data, ok, no)))
     .then(buffer => { clips[name] = buffer; })
     .catch(() => { /* the back-up noise is used instead */ }));
 }
+let cheering = null;   // the celebration now playing, stopped when the results screen is left
 function play(kind) {
   if (save.sound !== 'on' || !audio) return;
   const ready = SOUNDS[kind].filter(name => clips[name]);
   if (!ready.length) return kind === 'wrong' || kind === 'sad' ? sadNoise() : bark();
-  const source = audio.createBufferSource();
-  source.buffer = clips[pick(ready)];
-  source.connect(audio.destination);
-  source.start();
+  const name = pick(ready), [skip, volume] = SOUND_TUNE[name] || [0, 1], limit = SOUND_LIMIT[kind];
+  const source = audio.createBufferSource(), gain = audio.createGain(), now = audio.currentTime;
+  source.buffer = clips[name];
+  gain.gain.setValueAtTime(volume, now);
+  source.connect(gain).connect(audio.destination);
+  source.start(now, skip);
+  if (limit && source.buffer.duration - skip > limit) {   // short fade, then stop
+    const fade = kind === 'record' ? 0.8 : 0.15;
+    gain.gain.setValueAtTime(volume, now + limit - fade);
+    gain.gain.linearRampToValueAtTime(0.0001, now + limit);
+    source.stop(now + limit);
+  }
+  if (kind === 'record') cheering = source;
 }
 function tone(at, length, points, volume, filterType, filterHz, wobble) {
   const t = audio.currentTime + at;
@@ -201,6 +221,7 @@ const nouns = n => `${n} ${noun()}${n === 1 ? '' : 's'}`;
 
 /* ---------- screens ---------- */
 function show(id) {
+  if (id !== 'result' && cheering) { cheering.stop(); cheering = null; }
   document.querySelectorAll('.screen').forEach(s => { s.hidden = s.id !== id; });
   window.scrollTo(0, 0);
 }
