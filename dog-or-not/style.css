@@ -70,6 +70,12 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .tile span{position:absolute;right:0;bottom:0;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:3px 6px;border-top-left-radius:6px;z-index:1}
 .tile .mark{left:8px;top:8px;right:auto;bottom:auto;border-radius:8px;font-size:17px;font-weight:800;padding:4px 10px}
 #message{height:30px;font-size:20px;font-weight:800;flex:none}
+/* 3, 2, 1 after Go */
+#game{position:relative}
+#countdown{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(110px,32vmin,240px);font-weight:900;line-height:1;pointer-events:none;z-index:5;text-shadow:0 0 18px #fff,0 0 6px #fff}
+#countdown[hidden]{display:none}
+#countdown.pop{animation:pop .6s ease-out}
+@keyframes pop{0%{transform:scale(1.6);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{transform:scale(.85);opacity:.3}}
 
 #goal{display:flex;flex-direction:column;gap:6px;font-size:34px}
 #goal:empty{display:none}

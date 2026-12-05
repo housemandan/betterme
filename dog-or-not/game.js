@@ -3,18 +3,23 @@
    EASY-TO-EDIT SETTINGS
    ===================================================================== */
 // Campaign ladder: one row per level. dogs = correct picks needed, seconds = time for the whole level.
+// Dan, 2026-12-05: levels 1-3 are the warm-up; from 4 on more dogs and about 6% less time per dog each level;
+// from 22 on 40 dogs and a quarter second less per level. Level 50 is meant to be near impossible.
+// If someone ever finishes it, add more rows (and copy them into build/dogornot-scores-worker.js).
 const LEVELS = [
-  { dogs: 10, seconds: 15 },    // level 1
-  { dogs: 10, seconds: 12.5 },  // level 2
-  { dogs: 10, seconds: 10 },    // level 3
-  { dogs: 10, seconds: 9.5 },   // level 4
-  { dogs: 10, seconds: 9 },     // level 5
-  { dogs: 12, seconds: 10.5 },  // level 6
-  { dogs: 12, seconds: 10 },    // level 7
-  { dogs: 12, seconds: 9.5 },   // level 8
-  { dogs: 15, seconds: 11.5 },  // level 9
-  { dogs: 15, seconds: 10.5 },  // level 10
+  { dogs: 10, seconds: 15 }, { dogs: 10, seconds: 12.5 }, { dogs: 10, seconds: 10 }, { dogs: 12, seconds: 11.25 }, { dogs: 13, seconds: 11.5 },     // 1-5
+  { dogs: 15, seconds: 12.25 }, { dogs: 16, seconds: 12.25 }, { dogs: 18, seconds: 13 }, { dogs: 20, seconds: 13.75 }, { dogs: 21, seconds: 13.5 }, // 6-10
+  { dogs: 23, seconds: 14 }, { dogs: 24, seconds: 13.75 }, { dogs: 26, seconds: 14.25 }, { dogs: 28, seconds: 14.5 }, { dogs: 29, seconds: 14.25 }, // 11-15
+  { dogs: 31, seconds: 14.5 }, { dogs: 32, seconds: 14.25 }, { dogs: 34, seconds: 14.5 }, { dogs: 36, seconds: 14.75 }, { dogs: 37, seconds: 14.5 }, // 16-20
+  { dogs: 39, seconds: 14.75 }, { dogs: 40, seconds: 14.5 }, { dogs: 40, seconds: 14.25 }, { dogs: 40, seconds: 14 }, { dogs: 40, seconds: 13.75 }, // 21-25
+  { dogs: 40, seconds: 13.5 }, { dogs: 40, seconds: 13.25 }, { dogs: 40, seconds: 13 }, { dogs: 40, seconds: 12.75 }, { dogs: 40, seconds: 12.5 },   // 26-30
+  { dogs: 40, seconds: 12.25 }, { dogs: 40, seconds: 12 }, { dogs: 40, seconds: 11.75 }, { dogs: 40, seconds: 11.5 }, { dogs: 40, seconds: 11.25 }, // 31-35
+  { dogs: 40, seconds: 11 }, { dogs: 40, seconds: 10.75 }, { dogs: 40, seconds: 10.5 }, { dogs: 40, seconds: 10.25 }, { dogs: 40, seconds: 10 },     // 36-40
+  { dogs: 40, seconds: 9.75 }, { dogs: 40, seconds: 9.5 }, { dogs: 40, seconds: 9.25 }, { dogs: 40, seconds: 9 }, { dogs: 40, seconds: 8.75 },       // 41-45
+  { dogs: 40, seconds: 8.5 }, { dogs: 40, seconds: 8.25 }, { dogs: 40, seconds: 8 }, { dogs: 40, seconds: 7.75 }, { dogs: 40, seconds: 7.5 },         // 46-50
 ];
+const COUNTDOWN = ['3', '2', '1'];   // shown after Go before the first pair (Dan, 2026-12-05)
+const COUNTDOWN_STEP = 600;           // milliseconds per number
 const CAMPAIGN_LIVES = 3;     // hearts for the whole campaign (all levels together)
 // Sounds (folder "sounds"). Several names = one is picked at random. No ending = .ogg (from the Android app);
 // the .mp3 files are free sounds from Mixkit and Freesound.
@@ -464,7 +469,23 @@ function prepare(mode) {
 function begin() {
   unlockAudio();
   show('game');
-  nextPair();
+  // 3, 2, 1 over empty tiles, so the finger can leave the Go button before the first pair shows
+  const id = runId, tiles = [$('t0'), $('t1')], cd = $('countdown');
+  tiles.forEach(t => { t.replaceChildren(); t.className = 'tile'; });
+  run.phase = 'countdown';
+  $('message').textContent = '';
+  $('prompt').textContent = `Pick the ${noun()}`;
+  hud(); layout();
+  let step = 0;
+  const tick = () => {
+    if (id !== runId) { cd.hidden = true; return; }
+    if (step >= COUNTDOWN.length) { cd.hidden = true; return nextPair(); }
+    cd.textContent = COUNTDOWN[step++];
+    cd.hidden = false;
+    cd.classList.remove('pop'); void cd.offsetWidth; cd.classList.add('pop');   // restart the pop animation
+    setTimeout(tick, COUNTDOWN_STEP);
+  };
+  tick();
 }
 
 function hud() {
