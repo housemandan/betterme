@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.bettermegame.dogornot",
+      "sha256_cert_fingerprints": [
+        "D9:85:7C:A9:00:AA:CA:21:56:2C:32:68:22:16:C6:86:7F:E5:9B:03:81:F1:19:17:34:F0:1C:E3:89:19:E2:E2",
+        "90:4B:E3:2A:30:C0:15:E0:FB:FC:12:E8:F2:A7:EA:A3:C1:8D:92:93:44:21:B1:7E:2D:CA:E4:81:42:C4:BD:64"
+      ]
+    }
+  }
+]
