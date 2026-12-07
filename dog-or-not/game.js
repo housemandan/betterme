@@ -388,7 +388,7 @@ function table(rows, mine, empty) {
   return list;
 }
 const sprintTable = (secs, mine) => table((save.sprint[secs] || []).map(entry => ({ entry, value: `${entry.score} in a row` })), mine, 'No scores yet at this speed.');
-const campaignValue = (level, lives, time) => `${level} level${level > 1 ? 's' : ''} · ${lives}❤️ · ${time.toFixed(1)} s`;
+const campaignValue = (level, lives, time) => `Lv ${level} · ${lives}❤️ · ${Math.round(time)}s`;   // short, so names fit on phones
 const campaignTable = mine => table(save.runs.map(entry => ({ entry, value: campaignValue(entry.level, entry.lives, entry.time) })),
   mine, 'Clear a level, then finish your run to get on the board.');
 

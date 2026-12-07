@@ -139,7 +139,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   #result{display:grid;grid-template-columns:minmax(0,340px);justify-content:center;align-content:safe center;justify-items:center;gap:4px 24px;padding:8px}
   #resultBoard{grid-column:2;grid-row:1/span 8;align-self:center;max-height:calc(100dvh - 16px);overflow:auto}
   #resultBoard:empty{display:none}
-  #resultBoard .board{width:min(300px,42vw);font-size:14px}
+  #resultBoard .board{width:min(320px,46vw);font-size:14px}
+  #resultBoard .seg{width:max-content;margin:0 auto 4px}
   #resultFace{font-size:36px}
   #result h2{font-size:22px}
   #resultText{font-size:15px}
