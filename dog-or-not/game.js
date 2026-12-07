@@ -693,7 +693,10 @@ function finish(why) {
       bar.append(b);
     });
     const body = document.createElement('div');
-    $('resultBoard').replaceChildren(bar, body);
+    // say which board this is: every sprint speed has its own
+    const which = Object.assign(document.createElement('p'), { className: 'note',
+      textContent: mode === 'sprint' ? `Sprint · ${speedOf(run.secs).name} (${run.secs} s)` : 'Campaign' });
+    $('resultBoard').replaceChildren(bar, which, body);
     if (resultWhere === 'device') return body.replaceChildren(redraw());
     body.replaceChildren(table([], null, 'Loading…'));
     Promise.resolve(sent && sent.done).catch(() => {})   // wait for our own score to arrive first
