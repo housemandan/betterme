@@ -408,6 +408,7 @@ function confetti(count, symbols) {
   setTimeout(() => box.remove(), 3500);
 }
 
+let resultWhere = 'world';   // which board the end-of-game screen shows
 let boardTab = 'sprint', boardWhere = 'world', boardRange = 'all', boardSecs = SPRINT_SECONDS, boardAsk = 0;
 function leaders() {
   const speed = speedOf(boardSecs), world = boardWhere === 'world', sprint = boardTab === 'sprint', ask = ++boardAsk;
@@ -679,8 +680,31 @@ function finish(why) {
     button = `Retry level ${run.levelNo}`; action = () => prepare('campaign');
   }
   if (why === 'offline') text += ' Check your internet and try again.';
-  const showBoard = () => $('resultBoard').replaceChildren(...(redraw
-    ? [Object.assign(document.createElement('p'), { className: 'note', textContent: 'This device' }), redraw()] : []));
+  // end-of-game board: worldwide top 10 by default, with a switch to this device's scores (Dan, 2026-12-07)
+  const boardKey = mode === 'sprint' ? `sprint:${run.secs}` : 'campaign';
+  const resultTicket = runId;
+  const showBoard = () => {
+    if (!redraw) return $('resultBoard').replaceChildren();
+    const bar = Object.assign(document.createElement('div'), { className: 'seg' });
+    [['world', 'Worldwide'], ['device', 'This device']].forEach(([v, label]) => {
+      const b = Object.assign(document.createElement('button'), { textContent: label });
+      b.className = v === resultWhere ? 'on' : '';
+      b.onclick = () => { resultWhere = v; showBoard(); };
+      bar.append(b);
+    });
+    const body = document.createElement('div');
+    $('resultBoard').replaceChildren(bar, body);
+    if (resultWhere === 'device') return body.replaceChildren(redraw());
+    body.replaceChildren(table([], null, 'Loading…'));
+    Promise.resolve(sent && sent.done).catch(() => {})   // wait for our own score to arrive first
+      .then(() => call(`/top?board=${boardKey}&range=all&mine=${save.mine[boardKey] || ''}`))
+      .then(({ rows }) => {
+        if (resultTicket !== runId || resultWhere !== 'world') return;
+        const list = rows.map(r => ({ entry: r, value: mode === 'sprint' ? `${r.score} in a row` : campaignValue(r.score, r.lives, r.time) }));
+        body.replaceChildren(table(list, rows.find(r => r.mine), 'No scores yet. Be the first!'));
+      })
+      .catch(() => { if (resultTicket === runId && resultWhere === 'world') body.replaceChildren(table([], null, 'Could not reach the worldwide board. Tap This device.')); });
+  };
   showBoard();
   // celebrate (after the level-passed sound, if there was one)
   $('rank').textContent = win;
@@ -714,9 +738,9 @@ function finish(why) {
     save.name = $('name').value.slice(0, 14);
     if (entry) entry.name = playerName();
     persist();
-    showBoard();
+    if (resultWhere === 'device') showBoard();
     clearTimeout(typing);   // send the new name once typing pauses
-    if (sent) typing = setTimeout(() => { send(sent); showWorld(); }, 800);
+    if (sent) typing = setTimeout(() => { send(sent); showWorld(); if (resultWhere === 'world') showBoard(); }, 800);
   };
   $('resultFace').textContent = face; $('resultTitle').textContent = title; $('resultText').textContent = text;
   $('again').textContent = button;
