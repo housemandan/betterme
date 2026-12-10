@@ -11,6 +11,8 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="topix.webmanifest">
+<meta name="theme-color" content="#f7f3ee">
 <style>
 :root{--orange:#e8965a;--pink:#c2378a;--green:#4a9a4f;--indigo:#5a63b0;--ink:#2b2b3a;--soft:#f7f3ee}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -86,7 +88,10 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .saved p{flex:1;font-weight:400}
 .saved button{font-size:1.2rem;padding:2px 6px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2b2b3a;color:#fff;padding:10px 18px;border-radius:99px;font-size:.9rem;z-index:30;font-weight:400}
+/* inside the Android app: Google Play does not allow outside payment links, so hide Support and the links to the main site */
+.inapp .support,.inapp .support+br,.inapp .homelink,.inapp .links a{display:none!important}
 </style>
+<script>try{if(/[?&]app=1/.test(location.search)||document.referrer.indexOf("android-app://com.bettermegame.topix")===0)sessionStorage.setItem("txapp","1");if(sessionStorage.getItem("txapp"))document.documentElement.classList.add("inapp")}catch(e){if(/[?&]app=1/.test(location.search))document.documentElement.classList.add("inapp")}</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-VPR2M4TRFK"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-VPR2M4TRFK',{page_location:location.origin+location.pathname+location.search});</script>
 </head>
@@ -107,7 +112,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
    <button class="go" id="go">Start</button>
    <div class="links"><button id="showSaved">♥ Saved (<span id="sc">0</span>)</button><button id="sug">Suggest an idea</button><a href="index.html">Better Me games</a></div>
   </div>
-  <p class="foot"><a class="support" href="https://www.paypal.com/ncp/payment/HYCNE977CKAAA" target="_blank" rel="noopener">♥ Enjoying the free games? Support them</a><br>Free, no sign-up. Your saved cards stay on this device. Topix cards are also sold as a physical card set on Amazon.</p>
+  <p class="foot"><a class="support" href="https://www.paypal.com/ncp/payment/HYCNE977CKAAA" target="_blank" rel="noopener">♥ Enjoying the free games? Support them</a><br>Free, no sign-up. Your saved cards stay on this device. Topix cards are also sold as a physical card set on Amazon.<br><a href="topix-privacy.html" style="color:inherit">Privacy</a></p>
  </div>
 </div>
 
