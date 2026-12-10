@@ -534,10 +534,19 @@ async function nextPair() {
   run.same = now === run.spot ? run.same + 1 : 1;
   run.spot = now;
   // each picture may be mirrored, so pairs are harder to memorize ("noFlip": true in the data turns this off)
-  run.flips = run.sides.map(side => !pair[side].noFlip && Math.random() < MIRROR_CHANCE);
+  // pairs framed to look the same way ("dir" or "mirrorTogether") are mirrored together or not at all
+  const together = pair.dir !== undefined || pair.mirrorTogether;
+  const both = together && !pair.animal.noFlip && !pair.thing.noFlip && Math.random() < MIRROR_CHANCE;
+  run.flips = run.sides.map(side => together ? both : !pair[side].noFlip && Math.random() < MIRROR_CHANCE);
   tiles.forEach((t, i) => {
-    const img = load(pair[run.sides[i]]);
+    const photo = pair[run.sides[i]], img = load(photo);
+    img.className = photo.nose ? 'aim' : '';
     img.style.transform = run.flips[i] ? 'scaleX(-1)' : '';
+    if (photo.nose) {   // a blurred copy behind fills any corner the turned picture leaves empty
+      const back = Object.assign(new Image(), { className: 'back', alt: '', referrerPolicy: 'no-referrer', src: photo.src });
+      back.style.transform = `scale(${run.flips[i] ? -1.5 : 1.5}, 1.5)`;
+      t.append(back);
+    }
     t.append(img);
   });
   $('message').textContent = '';
@@ -778,6 +787,31 @@ function fit(img, crop, flipped) {
   img.style.left = (flipped ? F - w - left : left) + 'px';
   img.style.top = place(F / 2 - crop[1] * h, h) + 'px';
 }
+// Turned pictures: "nose" and "back" (points on the photo) end up "len" tile-widths apart, pointing "dir" degrees,
+// so a dog's head and a bike seat come out the same size and direction. Same maths as seats.html.
+function geo(img, photo, dir) {
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const at = p => [(photo.flip ? 1 - p[0] : p[0]) * W, p[1] * H];
+  const n = at(photo.nose), b = at(photo.back), dx = n[0] - b[0], dy = n[1] - b[1];
+  const turn = dir * Math.PI / 180 - Math.atan2(dy, dx);
+  return { W, H, turn, long: Math.hypot(dx, dy), x: (n[0] + b[0]) / 2, y: (n[1] + b[1]) / 2,
+           spread: Math.abs(Math.cos(turn)) + Math.abs(Math.sin(turn)) };
+}
+function aim(img, photo, pair, mirrored) {
+  const F = img.parentNode.clientWidth, g = geo(img, photo, pair.dir);
+  // both pictures get the same zoom: a little extra (12% at most) to hide empty corners
+  const need = Math.max(...[pair.animal, pair.thing].map(p => {
+    const q = geo(load(p), p, pair.dir);
+    return q.long * q.spread / Math.min(q.W, q.H);
+  }));
+  const len = Math.max(pair.len, Math.min(pair.len * 1.12, need));
+  const k = len * F / g.long, half = F * g.spread / 2 / k;
+  const keep = (v, size) => 2 * half > size ? (v + size / 2) / 2 : Math.min(size - half, Math.max(half, v));
+  img.style.width = g.W * k + 'px'; img.style.height = g.H * k + 'px';
+  img.style.transform = (mirrored ? `translate(${F}px,0) scale(-1,1) ` : '')
+    + `translate(${F / 2}px,${F / 2}px) rotate(${g.turn}rad) translate(${-keep(g.x, g.W) * k}px,${-keep(g.y, g.H) * k}px)`
+    + (photo.flip ? ` translate(${g.W * k}px,0) scale(-1,1)` : '');
+}
 function layout() {
   if ($('game').hidden) return;
   const sideways = SIDEWAYS.matches;   // then the middle column needs room between the pictures
@@ -788,8 +822,11 @@ function layout() {
   $('game').style.setProperty('--mid', Math.min(220, W - 2 * size - 12) + 'px');
   [$('t0'), $('t1')].forEach((t, i) => {
     t.style.width = t.style.height = size + 'px';
-    const img = t.querySelector('img');
-    if (img && img.naturalWidth && run && run.pair) fit(img, run.pair[run.sides[i]].crop, run.flips[i]);
+    const img = t.querySelector('img:not(.back)');
+    if (!img || !img.naturalWidth || !run || !run.pair) return;
+    const photo = run.pair[run.sides[i]];
+    if (photo.nose) aim(img, photo, run.pair, run.flips[i]);
+    else fit(img, photo.crop, run.flips[i]);
   });
 }
 new ResizeObserver(layout).observe($('board'));
@@ -802,10 +839,15 @@ function buildCredits() {
     if (photo.original || seen.has(photoKey(photo))) continue;
     seen.add(photoKey(photo));
     const li = document.createElement('li');
+    if (!photo.source) {   // supplied by Dan, no web page to link
+      li.append(`${photo.title}. ${photo.license}.`);
+      items.push({ needsCredit: 1, li });
+      continue;
+    }
     if (photo.title) li.append(`“${photo.title}” by ${photo.by}. `);
     else if (photo.by) li.append(`Photo by ${photo.by}. `);
     else li.append(`Photo from ${photo.site}. `);
-    li.append(link(photo.source, `Source: ${photo.site}`), ' · ', link(photo.licenseUrl, photo.license), photo.license.startsWith('CC BY') && !photo.noFlip ? ' · cropped, may be mirrored' : ' · cropped');
+    li.append(link(photo.source, `Source: ${photo.site}`), ' · ', link(photo.licenseUrl, photo.license), photo.nose ? ' · cropped, rotated, may be mirrored' : photo.license.startsWith('CC BY') && !photo.noFlip ? ' · cropped, may be mirrored' : ' · cropped');
     items.push({ needsCredit: photo.license.startsWith('CC BY') ? 0 : 1, li });
   }
   items.sort((a, b) => a.needsCredit - b.needsCredit);
