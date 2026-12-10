@@ -1942,7 +1942,7 @@ function feed(){
   const top=posts.filter(p=>p.kind!=='join'&&p.kind!=='note'&&p.kind!=='comment').slice().reverse();
   return `<section class="panel"><h2>The story so far</h2>${top.length?`<div class="feed">${top.map(postLine).join('')}</div>`:'<p class="muted">No turns yet. The first answers will show up here.</p>'}</section>`;
 }
-function donateLine(){return `<p class="small" style="text-align:center;margin:14px 0"><a href="https://www.paypal.com/ncp/payment/HYCNE977CKAAA" target="_blank" rel="noopener">♥ Enjoying the free games? Support them</a></p>`}
+function donateLine(){return `<p class="small" style="text-align:center;margin:14px 0"><a style="display:inline-block;background:#8a2a6b;color:#fff;font-weight:600;padding:10px 20px;border-radius:99px;text-decoration:none;margin-bottom:12px;text-shadow:none;box-shadow:0 4px 14px rgba(0,0,0,.2)" href="https://www.paypal.com/ncp/payment/HYCNE977CKAAA" target="_blank" rel="noopener">♥ Enjoying the free games? Support them</a><br><a class="shop" href="https://www.amazon.com/stores/BetterMeSomethingDifferent/page/96F7A36F-5D8B-4F3B-895D-AC1761DE5867" target="_blank" rel="noopener" style="display:inline-block;background:#8a2a6b;color:#fff;font-weight:600;padding:10px 20px;border-radius:99px;text-decoration:none;margin-bottom:12px;text-shadow:none;box-shadow:0 4px 14px rgba(0,0,0,.2)">Check out our games and puzzles on Amazon</a></p>`}
 function suggestBox(){
   const p=game&&myPend()&&myPend().cat&&myTurn()?myPend():null;
   const list=sugg.slice().sort((a,b)=>((b.plus||[]).length-(a.plus||[]).length)||(b.at-a.at));
