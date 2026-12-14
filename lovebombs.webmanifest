@@ -1,0 +1,17 @@
+{
+  "id": "/lovebombs.html",
+  "name": "Love Bombs - Kindness Cards",
+  "short_name": "Love Bombs",
+  "description": "Free kindness cards. Draw a Love Bomb, then tell someone what you appreciate about them.",
+  "start_url": "/lovebombs.html?app=1",
+  "scope": "/lovebombs",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f3ee",
+  "theme_color": "#f7f3ee",
+  "icons": [
+    {"src": "/lovebombs-icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/lovebombs-icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/lovebombs-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
