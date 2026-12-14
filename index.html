@@ -108,21 +108,34 @@
         .play-row { flex-wrap: wrap; align-items: center; gap: .6rem; }
         .play-row .btn-play { flex: 0 1 420px; }
         .btn-gplay {
-            background: #1f2430;
+            background: linear-gradient(160deg, #263041, #151a24);
             color: #fff;
-            font-size: .85rem;
-            line-height: 1.25;
+            font-size: .95rem;
+            line-height: 1.2;
             padding: .6rem .9rem;
             text-align: center;
             white-space: nowrap;
-            box-shadow: 0 3px 10px rgba(0,0,0,.2);
+            box-shadow: 0 4px 14px rgba(0,0,0,.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: .25rem;
+            border: 2px solid #3ddc84;
+            min-width: 150px;
         }
+        .btn-gplay svg { flex: none; width: 30px; height: 30px; color: #3ddc84; }
         .btn-gplay small { display: block; font-size: .72rem; font-weight: 500; opacity: .85; }
         .btn-gplay:hover { transform: translateY(-2px); background: #2c3342; }
         .play-row { position: relative; }
+        @media (max-width: 899px) {
+            .play-row .btn-gplay { flex: 0 0 100%; max-width: 420px; min-width: 0; flex-direction: row; gap: .6rem; padding: .5rem 1rem; margin-top: -.2rem; }
+            .play-row .btn-gplay svg { width: 22px; height: 22px; }
+            .play-row .btn-gplay small { margin-left: .2rem; }
+            .play-row .btn-gplay span br { display: none; }
+        }
         @media (min-width: 900px) {
-            .btn-gplay { position: absolute; left: calc(50% + 210px + .8rem); top: 50%; margin-top: -1.6rem; }
-            .btn-gplay:hover { transform: translateY(-2px); }
+            .btn-gplay { position: absolute; left: calc(50% + 210px + .8rem); top: 0; bottom: 0; width: 160px; padding: .5rem; white-space: normal; }
         }
 
         .btn-gumroad {
@@ -242,14 +255,14 @@
         </div>
         <div class="play-row">
             <a href="topix.html" class="btn btn-play" style="background:linear-gradient(135deg,#e8965a,#c2378a);box-shadow:0 6px 20px rgba(194,55,138,.35)">Topix Conversation Cards<small>Free · pass the phone around the table</small></a>
-            <a href="https://play.google.com/store/apps/details?id=com.bettermegame.topix" class="btn btn-gplay" target="_blank" rel="noopener" aria-label="Get the Topix Android app on Google Play">Topix Android app<small>Get it on Google Play</small></a>
+            <a href="https://play.google.com/store/apps/details?id=com.bettermegame.topix" class="btn btn-gplay" target="_blank" rel="noopener" aria-label="Get the Topix Android app on Google Play"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/><path d="M10 7.5l4.5 2.5-4.5 2.5z" fill="currentColor"/></svg><span>Topix <br>Android app</span><small>Google Play</small></a>
         </div>
         <div class="play-row">
             <a href="lovebombs.html" class="btn btn-play" style="background:linear-gradient(135deg,#c2378a,#e8965a);box-shadow:0 6px 20px rgba(194,55,138,.35)">Love Bombs Kindness Cards<small>Free · tell someone what you appreciate</small></a>
         </div>
         <div class="play-row">
             <a href="dog-or-not/" class="btn btn-play" style="background:linear-gradient(135deg,#e8965a,#c2378a);box-shadow:0 6px 20px rgba(194,55,138,.35)">Dog or Not?<small>Free · spot the real dog, fast</small></a>
-            <a href="https://play.google.com/store/apps/details?id=com.bettermegame.dogornot" class="btn btn-gplay" target="_blank" rel="noopener" aria-label="Get the Dog or Not Android app on Google Play">Dog or Not Android app<small>Get it on Google Play</small></a>
+            <a href="https://play.google.com/store/apps/details?id=com.bettermegame.dogornot" class="btn btn-gplay" target="_blank" rel="noopener" aria-label="Get the Dog or Not Android app on Google Play"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/><path d="M10 7.5l4.5 2.5-4.5 2.5z" fill="currentColor"/></svg><span>Dog or Not <br>Android app</span><small>Google Play</small></a>
         </div>
         <div class="buttons">
             <a href="https://danodonnell.gumroad.com/l/BetterMe" class="btn btn-gumroad" target="_blank" rel="noopener">Better Me Game: Print &amp; Play</a>
