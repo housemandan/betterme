@@ -119,6 +119,11 @@
         }
         .btn-gplay small { display: block; font-size: .72rem; font-weight: 500; opacity: .85; }
         .btn-gplay:hover { transform: translateY(-2px); background: #2c3342; }
+        .play-row { position: relative; }
+        @media (min-width: 900px) {
+            .btn-gplay { position: absolute; left: calc(50% + 210px + .8rem); top: 50%; margin-top: -1.6rem; }
+            .btn-gplay:hover { transform: translateY(-2px); }
+        }
 
         .btn-gumroad {
             background: linear-gradient(135deg, #2aa8c0, #2a78b0);
