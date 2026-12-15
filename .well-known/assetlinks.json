@@ -36,5 +36,17 @@
         "90:4B:E3:2A:30:C0:15:E0:FB:FC:12:E8:F2:A7:EA:A3:C1:8D:92:93:44:21:B1:7E:2D:CA:E4:81:42:C4:BD:64"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.bettermegame.betterme",
+      "sha256_cert_fingerprints": [
+        "90:4B:E3:2A:30:C0:15:E0:FB:FC:12:E8:F2:A7:EA:A3:C1:8D:92:93:44:21:B1:7E:2D:CA:E4:81:42:C4:BD:64"
+      ]
+    }
   }
 ]
